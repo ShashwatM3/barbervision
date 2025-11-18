@@ -14,6 +14,7 @@ import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from "fire
 import { auth, db } from "../../lib/firebase";
 import { useRouter } from "next/navigation";
 import { doc, setDoc } from "firebase/firestore";
+import { useCounterStore } from "../store";
 
 function page() {
   const router = useRouter();
@@ -27,7 +28,9 @@ function page() {
   const [passwordError, setPasswordError] = useState("")
   const [nameError, setNameError] = useState("")
   const [roleError, setRoleError] = useState("")
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(false);
+
+  const setUserData = useCounterStore((state) => state.setUserData);
 
   function createAccount() {
     // Reset errors
@@ -69,12 +72,30 @@ function page() {
         const user = userCredential.user
         
         // Save additional user data to Firestore
-        await setDoc(doc(db, "users", user.uid), {
+        if (role == "barber") {
+          await setDoc(doc(db, "users", user.uid), {
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.trim() || null,
+            role: role,
+            createdAt: new Date().toISOString(),
+            barberProfile: false
+          });
+        } else {
+          await setDoc(doc(db, "users", user.uid), {
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.trim() || null,
+            role: role,
+            createdAt: new Date().toISOString(),
+          });
+        }
+
+        setUserData({
           name: name.trim(),
           email: email.trim(),
-          phone: phone.trim() || null,
-          role: role,
-          createdAt: new Date().toISOString()
+          phone: phone.trim() || "",
+          role: role
         })
         
         router.push("/Dashboard")
